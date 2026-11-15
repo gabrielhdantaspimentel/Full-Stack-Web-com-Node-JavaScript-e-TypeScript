@@ -4,7 +4,11 @@ import prisma from "../../../../lib/prisma";
 import { mkdir, writeFile } from "node:fs/promises";
 import * as z from "zod/v4";
 import { BandSchema } from "@/app/schemas/band.schema";
-import { PrismaClientInitializationError } from "../../../../generated/prisma/runtime/library";
+import {
+  PrismaClientInitializationError,
+  PrismaClientKnownRequestError,
+} from "../../../../generated/prisma/runtime/library";
+import { CustomError } from "@/app/utils/CustomErrors";
 
 export async function GET() {
   const bands = await prisma.band.findMany();
@@ -27,8 +31,20 @@ export async function POST(request: Request) {
 
     const validatedData = BandSchema.parse(data);
 
+    // TODO: Verificar se o registro já existe!
+    const bandExists = await prisma.band.findFirst({
+      where: {
+        name: validatedData.name,
+      },
+    });
+
+    // truthy, falsy
+    if (bandExists) {
+      throw new CustomError("Banda já cadastrada", 409);
+    }
+
     if (!(data.cover instanceof File)) {
-      throw new Error("Tipo inválido de arquivo");
+      throw new CustomError("Tipo inválido de arquivo", 400);
     }
 
     const arrayBuffer = await data.cover.arrayBuffer();
@@ -40,8 +56,7 @@ export async function POST(request: Request) {
     // define um nome único para o arquivo:
     const uniqueName = crypto.randomUUID();
     const extension = path.extname(data.cover.name);
-
-    const fileName = `${uniqueName} ${extension}`;
+    const fileName = `${uniqueName}${extension}`;
 
     const filePath = path.join(uploadDir, fileName);
     await writeFile(filePath, buffer);
@@ -53,6 +68,7 @@ export async function POST(request: Request) {
         slug: validatedData.slug,
         description: validatedData.description,
         status: validatedData.status,
+        coverUrl: fileName,
       },
     });
 
@@ -62,7 +78,7 @@ export async function POST(request: Request) {
       filePath: `/uploads/${data.cover.name}`,
     });
   } catch (error: unknown) {
-    console.error("Erro capturado:", error);
+    console.error("Erro capturado: ", error);
 
     if (error instanceof z.ZodError) {
       return Response.json(
@@ -75,6 +91,19 @@ export async function POST(request: Request) {
       return Response.json(
         { error: "Erro de conexão com o banco de dados" },
         { status: 500 },
+      );
+    }
+
+    if (error instanceof PrismaClientKnownRequestError) {
+      return Response.json({ error: error.message }, { status: 500 });
+    }
+
+    if (error instanceof CustomError) {
+      return Response.json(
+        {
+          error: error.message,
+        },
+        { status: error.statusCode },
       );
     }
 
