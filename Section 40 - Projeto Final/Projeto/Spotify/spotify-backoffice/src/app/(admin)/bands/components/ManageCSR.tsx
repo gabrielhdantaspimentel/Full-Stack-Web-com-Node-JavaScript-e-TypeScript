@@ -1,5 +1,8 @@
+"use client";
+
 import Button from "@/app/components/Button";
 import { Band } from "../../../../../generated/prisma";
+import { useEffect, useState } from "react";
 
 const TableRow = ({ band }: { band: Band }) => {
   return (
@@ -23,9 +26,25 @@ const TableRow = ({ band }: { band: Band }) => {
   );
 };
 
-export default async function List() {
-  const response = await fetch("http://localhost:3000/api/band");
-  const bands: Band[] = await response.json();
+export default function ManageCSR() {
+  const [bands, setBands] = useState<Band[] | null>(null);
+
+  useEffect(() => {
+    const fetchBands = async () => {
+      try {
+        // TODO: loading
+        const response = await fetch("http://localhost:3001/api/band");
+        const bands: Band[] = await response.json();
+
+        setBands(bands);
+      } catch (error: unknown) {
+        console.log(error);
+      }
+    };
+
+    fetchBands();
+  }, []);
+
   return (
     <section className="overflow-x-auto p-4">
       <header className="flex justify-end mb-4">

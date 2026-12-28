@@ -1,4 +1,4 @@
-import List from "./components/List";
+import List from "./components/ManageCSR";
 
 export default function Page() {
   return (
