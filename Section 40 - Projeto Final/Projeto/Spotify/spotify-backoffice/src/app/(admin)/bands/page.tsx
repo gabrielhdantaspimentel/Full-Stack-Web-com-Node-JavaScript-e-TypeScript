@@ -1,4 +1,4 @@
-import Manage from "./components/ManageCSR";
+import Manage from "./components/Manage";
 
 export default async function Page() {
   await new Promise<boolean>((resolve) => {
