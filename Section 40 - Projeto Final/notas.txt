@@ -163,3 +163,12 @@ Mostrou alguns pontos importantes sobre segurança e tratamento e rota comparado
 
 
 diretório "/storage" criado dentro do "spotify-backoffice"
+
+
+=====================================================
+=====================================================
+=====================================================
+
+Aula 585 - Paginação PArte 2 - Logica de paginação deslocada
+
+Explicação teórica do conceito. Usamos o dbeaver com alguns códigos SQL para ver na prática como funciona
